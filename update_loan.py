@@ -1,3 +1,4 @@
+from bisect import bisect_right
 from datetime import date
 from decimal import Decimal, ROUND_DOWN
 import json
@@ -80,20 +81,18 @@ TILGUNGSPLAN = {
     date(2032, 12, 15): Decimal('0.00')
 }
 
-def darlehens_entwicklung(target_date: date) -> Decimal:
-    stichtage = sorted(TILGUNGSPLAN.keys())
+STICHTAGE = sorted(TILGUNGSPLAN)
 
-    if target_date < stichtage[0]:
+def darlehens_entwicklung(target_date: date) -> Decimal:
+    if target_date < STICHTAGE[0]:
         return START_KAPITAL
 
-    if target_date >= stichtage[-1]:
+    if target_date >= STICHTAGE[-1]:
         return Decimal('0.00')
 
-    for i, stichtag in enumerate(stichtage):
-        if stichtag > target_date:
-            vorheriger_stichtag = stichtage[i-1]
-            naechster_stichtag = stichtag
-            break
+    i = bisect_right(STICHTAGE, target_date)
+    vorheriger_stichtag = STICHTAGE[i - 1]
+    naechster_stichtag = STICHTAGE[i]
 
     if target_date == vorheriger_stichtag:
         return TILGUNGSPLAN[vorheriger_stichtag]
@@ -108,15 +107,15 @@ def darlehens_entwicklung(target_date: date) -> Decimal:
     return aktueller_stand.quantize(Decimal('1.00'), rounding=ROUND_DOWN)
 
 def generiere_json():
-    stand = darlehens_entwicklung(date.today())
+    wert = int(darlehens_entwicklung(date.today()))
     return {
         "frames": [
             {
-                "text": f"{stand:.0f}€",
+                "text": f"{wert}€",
                 "icon": "3309",
                 "goalData": {
                     "start": int(START_KAPITAL),
-                    "current": int(stand),
+                    "current": wert,
                     "end": 0,
                     "unit": "€"
                 }
@@ -129,5 +128,5 @@ if __name__ == "__main__":
     assert darlehens_entwicklung(date(2027, 2, 15)) == Decimal('29306.31'), "Februar 2027 fehlerhaft"
     assert darlehens_entwicklung(date(2032, 12, 15)) == Decimal('0.00'), "Ende 2032 fehlerhaft"
 
-    with open("darlehen.json", "w") as f:
+    with open("darlehen.json", "w", encoding="utf-8") as f:
         json.dump(generiere_json(), f, indent=2, ensure_ascii=False)
