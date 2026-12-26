@@ -16,19 +16,21 @@ Dieses Projekt verfolgt den Verlauf eines Darlehens automatisiert und speichert 
 
 ## Funktionsweise
 
-- `update_loan.py` enthält den Tilgungsplan als Tabelle (`TILGUNGSPLAN`). Jeder Eintrag ist die Restschuld nach der Rate am jeweiligen Stichtag (72 Stichtage, 15.01.2027 bis 15.12.2032).
-- Zwischen zwei Stichtagen wird der Stand linear pro Tag interpoliert und auf Cent abgerundet.
-- Vor dem 15.01.2027 wird der Startbetrag (30.000 €) angezeigt, ab dem 15.12.2032 sind es 0 €.
+- `tilgungsplan.json` enthält `start_kapital` und den Tilgungsplan: je Stichtag die Restschuld nach der Rate (72 Stichtage, 15.01.2027 bis 15.12.2032).
+- `update_loan.py` lädt den Plan und prüft ihn beim Start. Stichtage müssen aufsteigend sein, die Stände fallend und nicht negativ, der letzte Stand muss 0,00 sein. Bei einem Fehler bricht das Skript ab, und `darlehen.json` bleibt unverändert.
+- Zwischen zwei Stichtagen wird der Stand linear pro Tag interpoliert und auf Cent abgerundet. An den Stichtagen entspricht er exakt dem Plan.
+- Vor dem ersten Stichtag wird das Startkapital angezeigt, ab dem letzten Stichtag 0 €.
+- Als heutiges Datum gilt die Zeitzone Europe/Berlin.
 - Das Ergebnis wird in `darlehen.json` im LaMetric-Format geschrieben.
-- Eine GitHub Action führt das Skript täglich um 00:00 UTC aus und committet Änderungen an `darlehen.json`. Sie ist auch manuell auslösbar.
-- Beim Start prüft das Skript drei Stichtagswerte per `assert`: 15.01.2027 (29.654,04 €), 15.02.2027 (29.306,31 €) und 15.12.2032 (0,00 €).
+- Eine GitHub Action führt das Skript täglich um 00:00 UTC aus, bei Änderungen an `tilgungsplan.json` oder `update_loan.py` sowie manuell. Sie committet nur `darlehen.json`.
 
 ## Projektstruktur
 
 ```
 lametric-darlehen/
-├── update_loan.py              # Tilgungsplan und Berechnung
-├── darlehen.json               # Automatisch erzeugte Ausgabe
+├── tilgungsplan.json             # Startkapital und Tilgungsplan (Daten)
+├── update_loan.py                # Laden, Prüfen und Berechnung
+├── darlehen.json                 # Automatisch erzeugte Ausgabe
 ├── .github/workflows/update.yml  # Tageslauf per GitHub Actions
 └── README.md
 ```
@@ -56,7 +58,7 @@ lametric-darlehen/
 
 Voraussetzungen: Python 3.9 oder höher, GitHub Actions im Repository aktiviert.
 
-1. Repository mit `update_loan.py`, `.github/workflows/update.yml` und `README.md` anlegen und pushen.
+1. Repository mit `tilgungsplan.json`, `update_loan.py`, `.github/workflows/update.yml` und `README.md` anlegen und pushen.
 2. In der LaMetric-App eine My Data DIY App anlegen.
 3. Als Datenquelle die Raw-URL eintragen:
    `https://raw.githubusercontent.com/DaCasio/lametric-darlehen/main/darlehen.json`
@@ -64,13 +66,14 @@ Voraussetzungen: Python 3.9 oder höher, GitHub Actions im Repository aktiviert.
 
 ## Anpassungen
 
-### Tilgungsplan aktualisieren
+### Tilgungsplan ändern (z. B. Sondertilgung)
 
-Bei neuen Konditionen in `update_loan.py` anpassen:
+Nach einer Sonderzahlung oder neuen Konditionen den neuen Plan der Bank in `tilgungsplan.json` eintragen:
 
-- `START_KAPITAL`: Darlehensbetrag vor der ersten Rate.
-- `TILGUNGSPLAN`: Restschuld je Stichtag laut Tilgungsplan der Bank.
-- `assert`-Werte im `__main__`-Block: auf neue Stichtagswerte setzen.
+- `start_kapital`: Darlehensbetrag vor der ersten Rate.
+- `plan`: Restschuld je Stichtag im Format `"JJJJ-MM-TT": "Betrag"`, Beträge als Text mit Punkt als Dezimaltrenner.
+
+Nach dem Commit startet der Workflow automatisch und aktualisiert `darlehen.json`.
 
 ### Zeitplan des Workflows
 

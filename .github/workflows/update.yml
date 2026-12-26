@@ -1,9 +1,13 @@
-name: Garantiert Korrektes Update
+name: Darlehensstand aktualisieren
 
 on:
   schedule:
     - cron: '0 0 * * *'  # Täglich um 00:00 UTC
   workflow_dispatch:     # Zusätzlich manuell startbar
+  push:
+    paths:
+      - tilgungsplan.json
+      - update_loan.py
 
 # Erlaubt dem Workflow, die aktualisierte JSON-Datei zu pushen.
 permissions:
@@ -21,17 +25,16 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      # Repository einschließlich update_loan.py laden.
+      # Repository einschließlich update_loan.py und tilgungsplan.json laden.
       - name: Repository auschecken
         uses: actions/checkout@v5
 
-      # Aktuellere Python-Version für das Darlehensskript verwenden.
       - name: Python einrichten
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
-      # Berechnung ausführen und darlehen.json erzeugen.
+      # Plan prüfen, Stand berechnen und darlehen.json erzeugen.
       - name: Darlehensdaten aktualisieren
         run: python update_loan.py
 
@@ -43,5 +46,5 @@ jobs:
       - name: Darlehensdaten speichern
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "Exaktes Update nach Plan"
+          commit_message: "Darlehensstand aktualisiert"
           file_pattern: darlehen.json
