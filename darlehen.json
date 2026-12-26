@@ -1,11 +1,11 @@
 {
   "frames": [
     {
-      "text": "17246€",
+      "text": "30000€",
       "icon": "3309",
       "goalData": {
-        "start": 32000,
-        "current": 17245,
+        "start": 30000,
+        "current": 30000,
         "end": 0,
         "unit": "€"
       }
